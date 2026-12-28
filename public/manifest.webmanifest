@@ -1,0 +1,17 @@
+{
+  "name": "Jadwal Ruangan RSUD",
+  "short_name": "Jadwal RSUD",
+  "description": "Sistem Penjadwalan Dinas Ruangan RSUD Kramat Jati",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#087f77",
+  "icons": [
+    {
+      "src": "/images/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
