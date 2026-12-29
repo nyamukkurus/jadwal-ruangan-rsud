@@ -829,10 +829,13 @@ document.getElementById('runGenerate')?.addEventListener('click', async () => {
         button.disabled = true;
         button.innerHTML = '<span class="spinner"></span><span>Generating...</span>';
         const params = new URLSearchParams(location.search);
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 45000);
         try {
             const response = await fetch('/jadwal/generate', {
                 method:'POST',
                 headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf,'Accept':'application/json'},
+                signal:controller.signal,
                 body:JSON.stringify({
                     year:Number(params.get('year') || 2027),
                     month:Number(params.get('month') || 1),
@@ -840,11 +843,31 @@ document.getElementById('runGenerate')?.addEventListener('click', async () => {
                     continue:document.getElementById('continuePattern')?.checked || false
                 })
             });
-            if (!response.ok) throw new Error('Generator tidak dapat dijalankan');
+            const contentType = response.headers.get('content-type') || '';
+            let payload = null;
+            if (contentType.includes('application/json')) {
+                payload = await response.json();
+            }
+            if (!response.ok) {
+                const validationErrors = payload?.errors
+                    ? Object.values(payload.errors).flat().join(' ')
+                    : '';
+                const message = validationErrors || payload?.message;
+                if (response.status === 419) throw new Error('Sesi kedaluwarsa. Muat ulang halaman lalu coba lagi.');
+                if (response.status === 504) throw new Error('Server melewati batas waktu 504. Coba lagi atau kurangi periode generate.');
+                if (response.status === 500) throw new Error(message || 'Server mengalami kesalahan 500.');
+                throw new Error(message || `Generator tidak dapat dijalankan (${response.status}).`);
+            }
+            if (!payload) throw new Error('Server mengembalikan respons non-JSON. Coba muat ulang halaman.');
             showToast('Generate selesai', 'Jadwal diperbarui. Audit konflik sedang dihitung.');
             window.setTimeout(() => window.location.reload(), 500);
         } catch (error) {
-            showToast('Generate gagal', error.message, 'error');
+            const message = error?.name === 'AbortError'
+                ? 'Generate melewati batas waktu 45 detik. Coba lagi.'
+                : (error instanceof Error ? error.message : 'Terjadi kesalahan yang tidak dikenal');
+            showToast('Generate gagal', message, 'error');
+        } finally {
+            window.clearTimeout(timeout);
             button.disabled = false;
             button.textContent = 'Mulai Generate';
         }
