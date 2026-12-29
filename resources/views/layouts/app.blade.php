@@ -76,23 +76,6 @@
             </div>
         </nav>
 
-        <div class="border-t border-slate-100 p-3">
-            <div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-primary)] text-sm font-extrabold text-white shadow-sm">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                </div>
-                <div class="sidebar-account-text min-w-0 flex-1">
-                    <div class="truncate text-xs font-extrabold text-[var(--color-text-main)]">{{ auth()->user()->name }}</div>
-                    <div class="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">{{ auth()->user()->role }}</div>
-                </div>
-                <form method="post" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="logout-button flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-white hover:text-rose-600" title="Keluar" aria-label="Keluar dari aplikasi">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/></svg>
-                    </button>
-                </form>
-            </div>
-        </div>
     </aside>
 
     <div id="mobileNavBackdrop" class="no-print fixed inset-0 z-[60] hidden bg-slate-950/35 backdrop-blur-sm lg:hidden" aria-hidden="true"></div>
@@ -124,13 +107,6 @@
                 @endif
             </div>
         </nav>
-        <div class="border-t border-slate-100 p-3">
-            <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-brand-primary)] text-sm font-extrabold text-white">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
-                <div class="min-w-0 flex-1"><div class="truncate text-xs font-extrabold">{{ auth()->user()->name }}</div><div class="mt-0.5 text-[10px] font-bold uppercase text-[var(--color-text-muted)]">{{ auth()->user()->role }}</div></div>
-                <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" class="logout-button flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition hover:bg-white hover:text-rose-600" aria-label="Keluar dari aplikasi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/></svg></button></form>
-            </div>
-        </div>
     </aside>
 
     <header class="app-header no-print sticky top-0 z-40 h-[76px] border-b border-slate-200/90 bg-white/95 backdrop-blur lg:ml-[264px]">
@@ -144,7 +120,7 @@
             </div>
             <x-live-clock class="live-clock-header print:hidden" />
             <div class="relative ml-auto">
-                <button id="accountMenuButton" type="button" class="flex h-11 items-center gap-2 rounded-xl border border-transparent px-1.5 pr-2 text-left transition hover:border-slate-200 hover:bg-slate-50" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">
+                <button id="accountMenuButton" type="button" class="account-menu-button flex h-11 items-center gap-2 rounded-xl border border-transparent px-1.5 pr-2 text-left transition hover:border-slate-200 hover:bg-slate-50" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">
                     <span class="hidden text-right sm:block">
                         <span class="block text-xs font-extrabold text-[var(--color-text-main)]">{{ auth()->user()->name }}</span>
                         <span class="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">{{ auth()->user()->role }}</span>
@@ -155,7 +131,7 @@
                     <svg class="hidden text-slate-400 sm:block" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
 
-                <div id="accountMenu" class="absolute right-0 top-[calc(100%+8px)] z-[65] hidden w-[280px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.16)]" role="menu">
+                <div id="accountMenu" class="absolute right-0 top-[calc(100%+8px)] z-[65] hidden w-[280px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.16)]" role="menu">
                     <div class="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
                         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-primary)] text-sm font-extrabold text-white">
                             {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}

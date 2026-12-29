@@ -28,6 +28,31 @@ function showToast(title, message, type = 'success') {
     window.__toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3500);
 }
 
+function initializeAccountMenu() {
+    const button = document.getElementById('accountMenuButton');
+    const menu = document.getElementById('accountMenu');
+    if (!button || !menu) return;
+
+    const closeMenu = () => {
+        menu.classList.add('hidden');
+        button.setAttribute('aria-expanded', 'false');
+    };
+
+    button.addEventListener('click', event => {
+        event.stopPropagation();
+        const opening = menu.classList.contains('hidden');
+        menu.classList.toggle('hidden', !opening);
+        button.setAttribute('aria-expanded', String(opening));
+    });
+    menu.addEventListener('click', event => event.stopPropagation());
+    document.addEventListener('click', closeMenu);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeMenu();
+    });
+}
+
+initializeAccountMenu();
+
 window.addEventListener('DOMContentLoaded', () => {
     initializeLiveClocks();
     if (window.__toast) showToast(window.__toast.title, window.__toast.message);
@@ -379,24 +404,6 @@ window.addEventListener('DOMContentLoaded', () => {
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
         });
-    });
-
-    const accountMenuButton = document.getElementById('accountMenuButton');
-    const accountMenu = document.getElementById('accountMenu');
-    const closeAccountMenu = () => {
-        accountMenu?.classList.add('hidden');
-        accountMenuButton?.setAttribute('aria-expanded', 'false');
-    };
-    accountMenuButton?.addEventListener('click', event => {
-        event.stopPropagation();
-        const opening = accountMenu?.classList.contains('hidden');
-        accountMenu?.classList.toggle('hidden', !opening);
-        accountMenuButton.setAttribute('aria-expanded', String(Boolean(opening)));
-    });
-    accountMenu?.addEventListener('click', event => event.stopPropagation());
-    document.addEventListener('click', closeAccountMenu);
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeAccountMenu();
     });
 
     const sidebarToggle = document.getElementById('sidebarToggle');

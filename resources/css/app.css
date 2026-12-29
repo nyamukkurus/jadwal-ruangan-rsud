@@ -139,6 +139,11 @@ body {
     z-index: 3;
 }
 
+.account-menu-button {
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
 .live-clock {
     display: inline-flex;
     align-items: center;
