@@ -76,6 +76,17 @@
             </div>
         </nav>
 
+        <div class="sidebar-logout-container mt-auto border-t border-slate-100 p-3">
+            <form method="POST" action="{{ route('logout') }}" class="w-full">
+                @csrf
+                <button type="submit" class="sidebar-link sidebar-logout-button logout-button w-full cursor-pointer text-rose-600" style="touch-action: manipulation;" title="Logout" aria-label="Logout">
+                    <span class="sidebar-icon">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/></svg>
+                    </span>
+                    <span class="sidebar-logout-label">Logout</span>
+                </button>
+            </form>
+        </div>
     </aside>
 
     <div id="mobileNavBackdrop" class="no-print fixed inset-0 z-[60] hidden bg-slate-950/35 backdrop-blur-sm lg:hidden" aria-hidden="true"></div>
@@ -107,6 +118,17 @@
                 @endif
             </div>
         </nav>
+        <div class="sidebar-logout-container mt-auto border-t border-slate-100 p-3">
+            <form method="POST" action="{{ route('logout') }}" class="w-full">
+                @csrf
+                <button type="submit" class="mobile-sidebar-link sidebar-logout-button logout-button w-full cursor-pointer text-rose-600" style="touch-action: manipulation;" title="Logout" aria-label="Logout">
+                    <span class="sidebar-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/></svg>
+                    </span>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
     </aside>
 
     <header class="app-header no-print sticky top-0 z-40 h-[76px] border-b border-slate-200/90 bg-white/95 backdrop-blur lg:ml-[264px]">
