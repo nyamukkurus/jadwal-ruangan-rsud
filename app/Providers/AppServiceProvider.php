@@ -14,7 +14,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(Encrypter::class, fn () => new LocalEncrypter((string) config('app.key')));
+        if (! $this->app->environment('production')) {
+            $this->app->singleton(Encrypter::class, fn () => new LocalEncrypter((string) config('app.key')));
+        }
     }
 
     /**
