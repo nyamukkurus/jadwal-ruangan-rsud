@@ -2,6 +2,9 @@ import { initializeLiveClocks } from './live-clock.js';
 
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
 const userRole = document.querySelector('meta[name="user-role"]')?.content;
+const shiftClasses = {
+    P:'shift-p', S:'shift-s', M:'shift-m', X:'shift-x', L:'shift-l', C:'shift-c', 'S/M':'shift-sm'
+};
 
 function showToast(title, message, type = 'success') {
     const toast = document.getElementById('toast');
@@ -10,6 +13,9 @@ function showToast(title, message, type = 'success') {
     document.getElementById('toastMessage').textContent = message;
     const icon = document.getElementById('toastIcon');
     icon.className = `mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${type === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-[var(--color-brand-soft)] text-[var(--color-brand-primary)]'}`;
+    icon.innerHTML = type === 'error'
+        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>';
     toast.classList.add('is-visible');
     window.clearTimeout(window.__toastTimer);
     window.__toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3500);
@@ -80,10 +86,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const openYear = Number(params.get('year') || new Date().getFullYear());
     const openMonth = Number(params.get('month') || (new Date().getMonth() + 1));
     let selectedMobileDate = mobileDatePicker?.value || `${openYear}-${String(openMonth).padStart(2,'0')}-01`;
-
-    const shiftClasses = {
-        P:'shift-p', S:'shift-s', M:'shift-m', X:'shift-x', L:'shift-l', C:'shift-c', 'S/M':'shift-sm'
-    };
 
     function formatSelectedDate(dateText) {
         const date = new Date(`${dateText}T12:00:00`);
@@ -750,7 +752,17 @@ async function saveCell() {
                 note: document.getElementById('noteSelect').value
             })
         });
-        if (!response.ok) throw new Error('Tidak dapat menyimpan sel');
+        if (!response.ok) {
+            let message = `Tidak dapat menyimpan sel (${response.status})`;
+            if (response.headers.get('content-type')?.includes('application/json')) {
+                const payload = await response.json();
+                const validationErrors = payload?.errors
+                    ? Object.values(payload.errors).flat().join(' ')
+                    : '';
+                message = validationErrors || payload?.message || message;
+            }
+            throw new Error(message);
+        }
         const nextCode = document.getElementById('shiftSelect').value || '';
         const locked = document.getElementById('lockSelect').checked;
         const note = document.getElementById('noteSelect').value;
@@ -771,7 +783,9 @@ async function saveCell() {
         showToast('Sel berhasil disimpan', `${activeCell.dataset.date} diperbarui.`);
         closeCellSheet();
     } catch (error) {
-        showToast('Gagal menyimpan', error.message, 'error');
+        const message = error instanceof Error ? error.message : 'Terjadi kesalahan yang tidak dikenal';
+        console.error('Gagal menyimpan sel:', error);
+        showToast('Gagal menyimpan', message, 'error');
         if (saveButton) {
             saveButton.disabled = false;
             saveButton.textContent = 'Simpan Sel';
