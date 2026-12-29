@@ -413,7 +413,7 @@
         <label class="mt-4 flex items-center justify-between rounded-lg border border-[var(--color-border)] p-3"><span><b class="block text-sm">Kunci Jadwal</b><small class="text-xs text-[var(--color-text-muted)]">Tidak akan berubah saat generate ulang.</small></span><input id="lockSelect" type="checkbox" class="toggle"></label>
         <label class="mt-3 block text-sm font-bold">Catatan<textarea id="noteSelect" class="form-control mt-1.5 min-h-20" placeholder="Opsional"></textarea></label>
         <div class="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-[var(--color-text-muted)]"><b>Shortcut:</b> P / S / M / X / L / C / Delete</div>
-        <div class="mt-4 flex gap-2"><button id="cancelCell" type="button" class="btn btn-outline flex-1">Batal</button><button id="saveCell" type="button" class="btn btn-primary flex-1">Simpan Sel</button></div>
+        <div class="mt-4 flex gap-2"><button id="cancelCell" type="button" class="btn btn-outline flex-1">Batal</button><button id="saveCell" type="button" class="btn btn-primary flex-1"><span id="saveCellSpinner" class="spinner hidden"></span><span id="saveCellLabel">Simpan Sel</span></button></div>
     </div>
 </div>
 

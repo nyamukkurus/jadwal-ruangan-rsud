@@ -5,6 +5,27 @@ const userRole = document.querySelector('meta[name="user-role"]')?.content;
 const shiftClasses = {
     P:'shift-p', S:'shift-s', M:'shift-m', X:'shift-x', L:'shift-l', C:'shift-c', 'S/M':'shift-sm'
 };
+let isSaving = false;
+
+function resetSaveButton() {
+    const button = document.getElementById('saveCell');
+    const spinner = document.getElementById('saveCellSpinner');
+    const label = document.getElementById('saveCellLabel');
+    isSaving = false;
+    if (button) button.disabled = false;
+    spinner?.classList.add('hidden');
+    if (label) label.textContent = 'Simpan Sel';
+}
+
+function setSaveButtonSaving() {
+    const button = document.getElementById('saveCell');
+    const spinner = document.getElementById('saveCellSpinner');
+    const label = document.getElementById('saveCellLabel');
+    isSaving = true;
+    if (button) button.disabled = true;
+    spinner?.classList.remove('hidden');
+    if (label) label.textContent = 'Menyimpan...';
+}
 
 function formatSelectedDate(dateText) {
     const date = new Date(`${dateText}T12:00:00`);
@@ -27,31 +48,6 @@ function showToast(title, message, type = 'success') {
     window.clearTimeout(window.__toastTimer);
     window.__toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3500);
 }
-
-function initializeAccountMenu() {
-    const button = document.getElementById('accountMenuButton');
-    const menu = document.getElementById('accountMenu');
-    if (!button || !menu) return;
-
-    const closeMenu = () => {
-        menu.classList.add('hidden');
-        button.setAttribute('aria-expanded', 'false');
-    };
-
-    button.addEventListener('click', event => {
-        event.stopPropagation();
-        const opening = menu.classList.contains('hidden');
-        menu.classList.toggle('hidden', !opening);
-        button.setAttribute('aria-expanded', String(opening));
-    });
-    menu.addEventListener('click', event => event.stopPropagation());
-    document.addEventListener('click', closeMenu);
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeMenu();
-    });
-}
-
-initializeAccountMenu();
 
 window.addEventListener('DOMContentLoaded', () => {
     initializeLiveClocks();
@@ -256,6 +252,9 @@ window.addEventListener('DOMContentLoaded', () => {
             calendar.querySelectorAll('.mobile-person-day[data-date]').forEach(day => day.addEventListener('click',()=>openMobileSheet(day.dataset.employee,day.dataset.date)));
         }
     }
+
+    window.renderMobileDaily = renderMobileDaily;
+    window.renderMobilePerson = renderMobilePerson;
 
     function switchMobileScheduleMode(mode) {
         if (!mobileMedia.matches) return;
@@ -641,6 +640,7 @@ function openMobileSheet(employeeId, dateText) {
     document.getElementById('lockSelect').disabled = readOnly;
     document.getElementById('noteSelect').disabled = readOnly;
     const saveButton = document.getElementById('saveCell');
+    resetSaveButton();
     if (saveButton) saveButton.classList.toggle('hidden', readOnly);
     cellModal.classList.remove('hidden');
     cellModal.classList.add('flex');
@@ -660,6 +660,7 @@ document.querySelectorAll('.schedule-cell').forEach(button => {
         document.getElementById('lockSelect').checked = button.dataset.lock === '1';
         document.getElementById('noteSelect').value = button.dataset.note || '';
         document.getElementById('cellModalTitle').textContent = `Tanggal ${button.dataset.date}`;
+        resetSaveButton();
         cellModal.classList.remove('hidden');
         cellModal.classList.add('flex');
     });
@@ -741,16 +742,15 @@ function recalculateScheduleRecap() {
 }
 
 async function saveCell() {
-    if (!activeCell) return;
-    const saveButton = document.getElementById('saveCell');
-    if (saveButton) {
-        saveButton.disabled = true;
-        saveButton.innerHTML = '<span class="spinner"></span><span>Menyimpan...</span>';
-    }
+    if (!activeCell || isSaving) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    setSaveButtonSaving();
     try {
         const response = await fetch('/jadwal/cell', {
             method: 'POST',
             headers: {'Content-Type':'application/json','X-CSRF-TOKEN':csrf,'Accept':'application/json'},
+            signal: controller.signal,
             body: JSON.stringify({
                 employee_id: activeCell.dataset.employee,
                 work_date: activeCell.dataset.date,
@@ -759,17 +759,29 @@ async function saveCell() {
                 note: document.getElementById('noteSelect').value
             })
         });
+        const contentType = response.headers.get('content-type') || '';
+        let payload = null;
+        if (contentType.includes('application/json')) {
+            try {
+                payload = await response.json();
+            } catch {
+                throw new Error('Respons JSON simpan tidak valid.');
+            }
+        }
         if (!response.ok) {
             let message = `Tidak dapat menyimpan sel (${response.status})`;
-            if (response.headers.get('content-type')?.includes('application/json')) {
-                const payload = await response.json();
+            if (payload) {
                 const validationErrors = payload?.errors
                     ? Object.values(payload.errors).flat().join(' ')
                     : '';
                 message = validationErrors || payload?.message || message;
             }
+            if (response.status === 419) message = 'Sesi kedaluwarsa. Muat ulang halaman lalu coba lagi.';
+            if (response.status === 504) message = 'Server melewati batas waktu 504. Coba lagi.';
+            if (response.status === 500 && !payload?.message) message = 'Server mengalami kesalahan 500.';
             throw new Error(message);
         }
+        if (!payload) throw new Error('Server mengembalikan respons non-JSON. Coba muat ulang halaman.');
         const nextCode = document.getElementById('shiftSelect').value || '';
         const locked = document.getElementById('lockSelect').checked;
         const note = document.getElementById('noteSelect').value;
@@ -785,23 +797,25 @@ async function saveCell() {
             activeCell.appendChild(lock);
         }
         recalculateScheduleRecap();
-        if (typeof renderMobileDaily === 'function') renderMobileDaily();
-        if (typeof renderMobilePerson === 'function') renderMobilePerson();
+        if (typeof window.renderMobileDaily === 'function') window.renderMobileDaily();
+        if (typeof window.renderMobilePerson === 'function') window.renderMobilePerson();
         showToast('Sel berhasil disimpan', `${activeCell.dataset.date} diperbarui.`);
         closeCellSheet();
     } catch (error) {
-        const message = error instanceof Error ? error.message : 'Terjadi kesalahan yang tidak dikenal';
+        const message = error?.name === 'AbortError'
+            ? 'Simpan melewati batas waktu 25 detik. Coba lagi.'
+            : (error instanceof Error ? error.message : 'Terjadi kesalahan yang tidak dikenal');
         console.error('Gagal menyimpan sel:', error);
         showToast('Gagal menyimpan', message, 'error');
-        if (saveButton) {
-            saveButton.disabled = false;
-            saveButton.textContent = 'Simpan Sel';
-        }
+    } finally {
+        window.clearTimeout(timeout);
+        resetSaveButton();
     }
 }
 
 document.getElementById('saveCell')?.addEventListener('click', saveCell);
 const closeCellSheet = () => {
+    resetSaveButton();
     cellModal?.classList.add('hidden');
     cellModal?.classList.remove('flex');
     document.getElementById('cellBackdrop')?.classList.add('hidden');

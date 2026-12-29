@@ -120,7 +120,7 @@
             </div>
             <x-live-clock class="live-clock-header print:hidden" />
             <div class="relative ml-auto">
-                <button id="accountMenuButton" type="button" class="account-menu-button flex h-11 items-center gap-2 rounded-xl border border-transparent px-1.5 pr-2 text-left transition hover:border-slate-200 hover:bg-slate-50" aria-haspopup="menu" aria-expanded="false" aria-controls="accountMenu">
+                <button id="profileMenuToggle" type="button" class="profile-menu-toggle flex h-11 items-center gap-2 rounded-xl border border-transparent px-1.5 pr-2 text-left transition hover:border-slate-200 hover:bg-slate-50" aria-haspopup="true" aria-expanded="false" aria-controls="profileMenuDropdown">
                     <span class="hidden text-right sm:block">
                         <span class="block text-xs font-extrabold text-[var(--color-text-main)]">{{ auth()->user()->name }}</span>
                         <span class="mt-0.5 block text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">{{ auth()->user()->role }}</span>
@@ -131,7 +131,7 @@
                     <svg class="hidden text-slate-400 sm:block" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
 
-                <div id="accountMenu" class="absolute right-0 top-[calc(100%+8px)] z-[65] hidden w-[280px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.16)]" role="menu">
+                <div id="profileMenuDropdown" class="hidden absolute right-0 top-full mt-2 z-[9999] w-[280px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.16)]" role="menu">
                     <div class="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
                         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-primary)] text-sm font-extrabold text-white">
                             {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
@@ -149,11 +149,11 @@
                         </a>
                     @endif
                     <div class="border-t border-slate-100 p-2">
-                        <form method="post" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="logout-button flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-extrabold text-rose-700 transition hover:bg-rose-50" role="menuitem" aria-label="Keluar dari aplikasi">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/></svg>
-                                Keluar
+                                Logout
                             </button>
                         </form>
                     </div>
@@ -197,5 +197,38 @@
     </div>
     <div><div id="toastTitle" class="text-sm font-extrabold">Berhasil</div><div id="toastMessage" class="mt-0.5 text-xs text-[var(--color-text-muted)]"></div></div>
 </div>
+<script>
+(() => {
+    const initializeProfileMenu = () => {
+        const toggle = document.getElementById('profileMenuToggle');
+        const dropdown = document.getElementById('profileMenuDropdown');
+        if (!toggle || !dropdown || toggle.dataset.profileMenuReady === 'true') return;
+        toggle.dataset.profileMenuReady = 'true';
+
+        const closeMenu = () => {
+            dropdown.classList.add('hidden');
+            toggle.setAttribute('aria-expanded', 'false');
+        };
+
+        toggle.addEventListener('click', event => {
+            event.stopPropagation();
+            const opening = dropdown.classList.contains('hidden');
+            dropdown.classList.toggle('hidden', !opening);
+            toggle.setAttribute('aria-expanded', String(opening));
+        });
+        dropdown.addEventListener('click', event => event.stopPropagation());
+        document.addEventListener('click', closeMenu);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeMenu();
+        });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeProfileMenu, { once:true });
+    } else {
+        initializeProfileMenu();
+    }
+})();
+</script>
 </body>
 </html>
