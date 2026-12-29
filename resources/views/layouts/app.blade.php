@@ -4,6 +4,13 @@
     $pageTitle = $activeSection === 'schedule'
         ? 'Jadwal Dinas'
         : ($activeSection === 'employees' ? 'Manajemen Pegawai' : 'Pengaturan & Akun');
+    $documentTitle = $activeSection === 'schedule'
+        ? 'Jadwal Dinas Ruangan — '.$roomName
+        : ($activeSection === 'employees'
+            ? 'Manajemen Pegawai | Jadwal Dinas Ruangan'
+            : ($activeSection === 'settings'
+                ? 'Pengaturan & Akun | Jadwal Dinas Ruangan'
+                : 'Sistem Penjadwalan Dinas Ruangan — RSUD Kramat Jati'));
 @endphp
 <!doctype html>
 <html lang="id">
@@ -16,7 +23,7 @@
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="user-role" content="{{ auth()->user()->role }}">
-    <title>{{ $title ?? ($activeSection === 'schedule' ? 'Jadwal Dinas Ruangan — '.$roomName : 'RSUD Kramat Jati | Sistem Penjadwalan Dinas') }}</title>
+    <title>{{ $documentTitle }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">

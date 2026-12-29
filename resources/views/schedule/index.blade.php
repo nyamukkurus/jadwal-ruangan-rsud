@@ -60,7 +60,7 @@
         <div id="mobileDailyConflict" class="mt-2 hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"></div>
     </div>
     <div id="mobileDailyGroups" class="mt-3 space-y-3">
-        @foreach(['P'=>'Pagi (P)','S'=>'Siang (S)','M'=>'Malam (M)'] as $code=>$title)
+        @foreach(['P'=>'Pagi (P)','S'=>'Siang (S)','M'=>'Malam (M)'] as $code=>$mobileDailyTitle)
             @php
                 $initialPeople = $employees->filter(function($employee) use ($entries,$initialMobileDate,$code) {
                     $key = $employee->id.'-'.$initialMobileDate;
@@ -68,7 +68,7 @@
                 })->sortByDesc('is_pj');
             @endphp
             <div class="mobile-daily-group-card">
-                <div class="mb-2 flex items-center justify-between"><b class="text-sm">{{ $title }}</b><span class="text-xs text-[var(--color-text-muted)]">{{ $initialPeople->count() }} orang</span></div>
+                <div class="mb-2 flex items-center justify-between"><b class="text-sm">{{ $mobileDailyTitle }}</b><span class="text-xs text-[var(--color-text-muted)]">{{ $initialPeople->count() }} orang</span></div>
                 <div class="grid gap-2">
                     @forelse($initialPeople as $employee)
                         @php
