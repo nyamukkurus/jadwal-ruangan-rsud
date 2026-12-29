@@ -153,40 +153,40 @@
     </div>
 </div>
 
-<div id="scheduleKpis" class="mb-5 grid w-full grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4 no-print">
-    <div class="card flex items-center gap-3 p-4">
+<div id="scheduleKpis" class="mb-5 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 no-print">
+    <div class="card flex h-full min-w-0 items-center gap-3 p-4">
         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-soft)] text-[var(--color-brand-primary)]">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
         </div>
-        <div><div class="text-xs font-bold text-[var(--color-text-muted)]">Pegawai Aktif</div><div class="mt-1 text-xl font-extrabold tabular">{{ $activeCount }} <span class="text-xs font-semibold">orang</span></div></div>
+        <div class="min-w-0"><div class="text-xs font-bold text-[var(--color-text-muted)]">Pegawai Aktif</div><div class="mt-1 text-xl font-extrabold tabular">{{ $activeCount }} <span class="text-xs font-semibold">orang</span></div></div>
     </div>
-    <div class="card flex items-center gap-3 p-4">
+    <div class="card flex h-full min-w-0 items-center gap-3 p-4">
         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
         </div>
-        <div><div class="text-xs font-bold text-[var(--color-text-muted)]">Target Jam Kerja</div><div class="mt-1 text-xl font-extrabold tabular">{{ $room->target_hours_min }}–{{ $room->target_hours_max }} <span class="text-xs font-semibold">jam</span></div></div>
+        <div class="min-w-0"><div class="text-xs font-bold text-[var(--color-text-muted)]">Target Jam Kerja</div><div class="mt-1 text-xl font-extrabold tabular">{{ $room->target_hours_min }}–{{ $room->target_hours_max }} <span class="text-xs font-semibold">jam</span></div></div>
     </div>
-    <div class="card flex items-center gap-3 p-4">
+    <div class="card flex h-full min-w-0 items-center gap-3 p-4">
         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V5l7-3 7 3v16M9 9h6M9 13h6M9 17h6"/></svg>
         </div>
-        <div><div class="text-xs font-bold text-[var(--color-text-muted)]">Kuota Dinas / Hari</div><div class="mt-1 text-base font-extrabold tabular">{{ $room->quota_p+$room->quota_s+$room->quota_m }} orang <span class="text-xs font-semibold text-[var(--color-text-muted)]">{{ $room->quota_p }}P · {{ $room->quota_s }}S · {{ $room->quota_m }}M</span></div></div>
+        <div class="min-w-0"><div class="text-xs font-bold text-[var(--color-text-muted)]">Kuota Dinas / Hari</div><div class="mt-1 text-base font-extrabold tabular">{{ $room->quota_p+$room->quota_s+$room->quota_m }} orang <span class="text-xs font-semibold text-[var(--color-text-muted)]">{{ $room->quota_p }}P · {{ $room->quota_s }}S · {{ $room->quota_m }}M</span></div></div>
     </div>
-    <button id="openAuditKpi" type="button" class="card flex items-center gap-3 p-4 text-left no-print">
+    <button id="openAuditKpi" type="button" class="card flex h-full min-w-0 items-center gap-3 p-4 text-left no-print">
         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ count($conflicts) ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700' }}">
             @if(count($conflicts))
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
             @else
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+            @endif
         </div>
-        @endif
-        <div><div class="text-xs font-bold text-[var(--color-text-muted)]">Status Konflik / Audit</div><div class="mt-1 text-base font-extrabold {{ count($conflicts) ? 'text-rose-700' : 'text-emerald-700' }}">{{ count($conflicts) ? count($conflicts).' Perlu Cek' : 'Bebas Konflik' }}</div></div>
+        <div class="min-w-0"><div class="text-xs font-bold text-[var(--color-text-muted)]">Status Konflik / Audit</div><div class="mt-1 text-base font-extrabold {{ count($conflicts) ? 'text-rose-700' : 'text-emerald-700' }}">{{ count($conflicts) ? count($conflicts).' Perlu Cek' : 'Bebas Konflik' }}</div></div>
     </button>
 </div>
 
 <div class="card mb-4 p-3 no-print toolbar-print-hide">
-    <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+        <div class="flex w-full flex-wrap items-center gap-2 2xl:w-auto">
             <div id="matrixModeSwitcher" class="mr-1 hidden rounded-lg border border-[var(--color-border)] bg-slate-50 p-1 lg:inline-flex" aria-label="Mode tampilan tabel">
                 <button type="button" id="fitModeButton" class="matrix-mode-button is-active" data-mode="fit">Pas 1 Bulan</button>
                 <button type="button" id="wideModeButton" class="matrix-mode-button" data-mode="wide">Mode Lega</button>
@@ -198,7 +198,7 @@
                 <button type="button" class="schedule-filter btn btn-outline h-9 px-3 {{ $filter === 'all' ? 'is-active' : '' }}" data-filter="{{ $filter }}">{{ $label }}</button>
             @endforeach
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex w-full flex-wrap items-center justify-start gap-2 2xl:w-auto 2xl:justify-end">
             @if(auth()->user()->role === 'admin')
                 <button id="openBulkModal" type="button" class="btn btn-outline" style="touch-action: manipulation;">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -709,6 +709,40 @@
             });
             return parseResponse(response);
         };
+        const refreshSchedulePage = async () => {
+            try {
+                const response = await fetch(window.location.href, {
+                    cache:'no-store',
+                    headers:{Accept:'text/html'}
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const contentType = response.headers.get('content-type') || '';
+                if (!contentType.includes('text/html')) throw new Error('Respons halaman bukan HTML.');
+                const html = await response.text();
+                const parsed = new DOMParser().parseFromString(html, 'text/html');
+                const currentKpis = document.getElementById('scheduleKpis');
+                const currentMatrix = document.getElementById('scheduleMatrix');
+                const newKpis = parsed.getElementById('scheduleKpis');
+                const newMatrix = parsed.getElementById('scheduleMatrix');
+                if (!currentKpis || !currentMatrix || !newKpis || !newMatrix) throw new Error('Partial jadwal tidak ditemukan.');
+                const oldScroll = currentMatrix.querySelector('.schedule-table-scroll');
+                const scrollLeft = oldScroll?.scrollLeft || 0;
+                const scrollTop = oldScroll?.scrollTop || 0;
+                newMatrix.classList.toggle('matrix-fit', currentMatrix.classList.contains('matrix-fit'));
+                newMatrix.classList.toggle('matrix-wide', currentMatrix.classList.contains('matrix-wide'));
+                newMatrix.classList.toggle('recap-hidden', currentMatrix.classList.contains('recap-hidden'));
+                newMatrix.classList.toggle('hidden', currentMatrix.classList.contains('hidden'));
+                currentKpis.replaceWith(newKpis);
+                currentMatrix.replaceWith(newMatrix);
+                const newScroll = newMatrix.querySelector('.schedule-table-scroll');
+                if (newScroll) {
+                    newScroll.scrollLeft = scrollLeft;
+                    newScroll.scrollTop = scrollTop;
+                }
+            } catch {
+                window.location.reload();
+            }
+        };
 
         document.addEventListener('click', event => {
             const target = event.target;
@@ -748,7 +782,8 @@
                     skip_locked:document.getElementById('clearSkipLocked').checked
                 }, controller).then(json => {
                     toast('Jadwal dikosongkan', json.message);
-                    window.setTimeout(() => window.location.reload(), 500);
+                    closeClear();
+                    refreshSchedulePage();
                 }).catch(error => {
                     const message = error?.name === 'AbortError' ? 'Kosongkan melewati batas waktu 30 detik.' : (error instanceof Error ? error.message : 'Terjadi kesalahan.');
                     toast('Gagal mengosongkan', message, 'error');
@@ -802,7 +837,8 @@
                 }
                 fetchBulk('/jadwal/bulk', payload, controller).then(json => {
                     toast('Jadwal ditambahkan', json.message);
-                    window.setTimeout(() => window.location.reload(), 500);
+                    closeBulk();
+                    refreshSchedulePage();
                 }).catch(error => {
                     const message = error?.name === 'AbortError' ? 'Tambah/isi melewati batas waktu 30 detik.' : (error instanceof Error ? error.message : 'Terjadi kesalahan.');
                     toast('Gagal menambahkan jadwal', message, 'error');

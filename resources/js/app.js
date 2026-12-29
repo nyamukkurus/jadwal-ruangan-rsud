@@ -647,8 +647,9 @@ function openMobileSheet(employeeId, dateText) {
     document.getElementById('cellBackdrop')?.classList.remove('hidden');
 }
 
-document.querySelectorAll('.schedule-cell').forEach(button => {
-    button.addEventListener('click', () => {
+document.addEventListener('click', event => {
+    const button = event.target.closest('.schedule-cell');
+    if (!button) return;
         if (!cellModal) return;
         if (window.matchMedia('(max-width:767px)').matches) {
             openMobileSheet(button.dataset.employee, button.dataset.date);
@@ -663,9 +664,11 @@ document.querySelectorAll('.schedule-cell').forEach(button => {
         resetSaveButton();
         cellModal.classList.remove('hidden');
         cellModal.classList.add('flex');
-    });
+});
 
-    button.addEventListener('keydown', event => {
+document.addEventListener('keydown', event => {
+    const button = event.target.closest('.schedule-cell');
+    if (!button) return;
         if (userRole !== 'admin') return;
         const map = { p:'P', s:'S', m:'M', x:'X', l:'L', c:'C', Delete:'' };
         const key = event.key === 'Delete' ? 'Delete' : event.key.toLowerCase();
@@ -675,7 +678,6 @@ document.querySelectorAll('.schedule-cell').forEach(button => {
             document.getElementById('shiftSelect').value = map[key];
             saveCell();
         }
-    });
 });
 
 document.querySelectorAll('.shift-option').forEach(option => {
@@ -1187,7 +1189,9 @@ function closeAudit() {
     document.body.classList.remove('overflow-hidden');
 }
 document.getElementById('openAuditPanel')?.addEventListener('click', openAudit);
-document.getElementById('openAuditKpi')?.addEventListener('click', openAudit);
+document.addEventListener('click', event => {
+    if (event.target.closest('#openAuditKpi')) openAudit();
+});
 document.getElementById('closeAuditPanel')?.addEventListener('click', closeAudit);
 auditBackdrop?.addEventListener('click', closeAudit);
 window.addEventListener('keydown', event => {
