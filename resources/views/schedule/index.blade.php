@@ -709,39 +709,12 @@
             });
             return parseResponse(response);
         };
-        const refreshSchedulePage = async () => {
-            try {
-                const response = await fetch(window.location.href, {
-                    cache:'no-store',
-                    headers:{Accept:'text/html'}
-                });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const contentType = response.headers.get('content-type') || '';
-                if (!contentType.includes('text/html')) throw new Error('Respons halaman bukan HTML.');
-                const html = await response.text();
-                const parsed = new DOMParser().parseFromString(html, 'text/html');
-                const currentKpis = document.getElementById('scheduleKpis');
-                const currentMatrix = document.getElementById('scheduleMatrix');
-                const newKpis = parsed.getElementById('scheduleKpis');
-                const newMatrix = parsed.getElementById('scheduleMatrix');
-                if (!currentKpis || !currentMatrix || !newKpis || !newMatrix) throw new Error('Partial jadwal tidak ditemukan.');
-                const oldScroll = currentMatrix.querySelector('.schedule-table-scroll');
-                const scrollLeft = oldScroll?.scrollLeft || 0;
-                const scrollTop = oldScroll?.scrollTop || 0;
-                newMatrix.classList.toggle('matrix-fit', currentMatrix.classList.contains('matrix-fit'));
-                newMatrix.classList.toggle('matrix-wide', currentMatrix.classList.contains('matrix-wide'));
-                newMatrix.classList.toggle('recap-hidden', currentMatrix.classList.contains('recap-hidden'));
-                newMatrix.classList.toggle('hidden', currentMatrix.classList.contains('hidden'));
-                currentKpis.replaceWith(newKpis);
-                currentMatrix.replaceWith(newMatrix);
-                const newScroll = newMatrix.querySelector('.schedule-table-scroll');
-                if (newScroll) {
-                    newScroll.scrollLeft = scrollLeft;
-                    newScroll.scrollTop = scrollTop;
-                }
-            } catch {
-                window.location.reload();
-            }
+        const reloadActiveCalendar = () => {
+            const url = new URL(window.location.href);
+            url.searchParams.set('month', String(month));
+            url.searchParams.set('year', String(year));
+            url.hash = '';
+            window.location.assign(url.toString());
         };
 
         document.addEventListener('click', event => {
@@ -781,9 +754,13 @@
                     month,
                     skip_locked:document.getElementById('clearSkipLocked').checked
                 }, controller).then(json => {
-                    toast('Jadwal dikosongkan', json.message);
                     closeClear();
-                    refreshSchedulePage();
+                    if (json.deleted === 0) {
+                        toast('Tidak ada jadwal dihapus', 'Tidak ada baris pada periode ini atau semua sel terkunci.', 'error');
+                        return;
+                    }
+                    toast('Jadwal dikosongkan', json.message);
+                    reloadActiveCalendar();
                 }).catch(error => {
                     const message = error?.name === 'AbortError' ? 'Kosongkan melewati batas waktu 30 detik.' : (error instanceof Error ? error.message : 'Terjadi kesalahan.');
                     toast('Gagal mengosongkan', message, 'error');
@@ -836,9 +813,13 @@
                     }
                 }
                 fetchBulk('/jadwal/bulk', payload, controller).then(json => {
-                    toast('Jadwal ditambahkan', json.message);
                     closeBulk();
-                    refreshSchedulePage();
+                    if (json.affected === 0) {
+                        toast('Tidak ada perubahan jadwal', 'Semua sel terkunci, tidak ada data yang memenuhi, atau overwrite_existing=false.', 'error');
+                        return;
+                    }
+                    toast('Jadwal ditambahkan', json.message);
+                    reloadActiveCalendar();
                 }).catch(error => {
                     const message = error?.name === 'AbortError' ? 'Tambah/isi melewati batas waktu 30 detik.' : (error instanceof Error ? error.message : 'Terjadi kesalahan.');
                     toast('Gagal menambahkan jadwal', message, 'error');

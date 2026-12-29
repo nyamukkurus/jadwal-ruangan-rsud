@@ -82,8 +82,17 @@ class ScheduleController extends Controller
         }
         try {
             $deleted = $service->clear($room, $data['year'], $data['month'], $data['skip_locked'] ?? true);
+            $entries = ScheduleEntry::where('room_id', $room->id)
+                ->whereBetween('work_date', [sprintf('%04d-%02d-01', $data['year'], $data['month']), Carbon::create($data['year'], $data['month'], 1)->endOfMonth()->toDateString()])
+                ->get()
+                ->map(fn ($entry) => [
+                    'employee_id' => $entry->employee_id,
+                    'work_date' => $entry->work_date->format('Y-m-d'),
+                    'shift_code' => $entry->shift_code,
+                    'is_locked' => $entry->is_locked,
+                ]);
 
-            return response()->json(['ok' => true, 'deleted' => $deleted, 'message' => "{$deleted} baris jadwal dihapus."]);
+            return response()->json(['ok' => true, 'deleted' => $deleted, 'room_id' => $room->id, 'year' => $data['year'], 'month' => $data['month'], 'entries' => $entries, 'message' => "{$deleted} baris jadwal dihapus."]);
         } catch (Throwable $error) {
             Log::error('Bulk clear failed', ['error' => $error->getMessage()]);
 
@@ -167,8 +176,18 @@ class ScheduleController extends Controller
         ];
         try {
             $result = $service->fill($room, $fillData);
+            $entries = ScheduleEntry::where('room_id', $room->id)
+                ->whereIn('employee_id', $validEmployeeIds)
+                ->whereBetween('work_date', [$start->toDateString(), $end->toDateString()])
+                ->get()
+                ->map(fn ($entry) => [
+                    'employee_id' => $entry->employee_id,
+                    'work_date' => $entry->work_date->format('Y-m-d'),
+                    'shift_code' => $entry->shift_code,
+                    'is_locked' => $entry->is_locked,
+                ]);
 
-            return response()->json(['ok' => true, 'message' => 'Jadwal berhasil ditambahkan/diisi.', 'affected' => $result['affected'], 'upserted' => $result['upserted'], 'deleted' => $result['deleted']]);
+            return response()->json(['ok' => true, 'message' => 'Jadwal berhasil ditambahkan/diisi.', 'room_id' => $room->id, 'year' => $data['year'], 'month' => $data['month'], 'start_date' => $start->toDateString(), 'end_date' => $end->toDateString(), 'affected' => $result['affected'], 'upserted' => $result['upserted'], 'deleted' => $result['deleted'], 'entries' => $entries]);
         } catch (Throwable $error) {
             Log::error('Bulk fill failed', ['error' => $error->getMessage()]);
 
