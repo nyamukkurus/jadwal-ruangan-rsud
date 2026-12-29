@@ -23,4 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->report(function (Throwable $e): void {
+            error_log('[ERR] '.$e::class.': '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
+        });
     })->create();
