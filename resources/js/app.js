@@ -865,6 +865,7 @@ document.getElementById('runGenerate')?.addEventListener('click', async () => {
                 })
             });
 
+            if (!window.__bulkInlineReady) {
             const bulkModal = document.getElementById('bulkModal');
             const clearModal = document.getElementById('clearModal');
             const bulkParams = new URLSearchParams(location.search);
@@ -1134,6 +1135,7 @@ document.getElementById('runGenerate')?.addEventListener('click', async () => {
                     resetBulkSubmit();
                 }
             });
+            }
             const contentType = response.headers.get('content-type') || '';
             let payload = null;
             if (contentType.includes('application/json')) {
