@@ -392,7 +392,7 @@
 
 <div id="cellBackdrop" class="no-print fixed inset-0 z-[64] hidden bg-slate-900/45 md:hidden"></div>
 <div id="cellModal" class="no-print fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/45 p-4 md:bg-slate-900/45">
-    <div class="card cell-sheet w-full max-w-md p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+    <div class="card cell-sheet w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
         <div class="mobile-drag-handle mx-auto mb-3 hidden h-1 w-10 rounded-full bg-slate-300 md:hidden"></div>
         <div class="mb-4 flex items-start justify-between">
             <div><div class="text-xs font-extrabold uppercase tracking-wide text-[var(--color-brand-primary)]">Edit Jadwal</div><h2 id="cellModalTitle" class="mt-1 text-xl font-extrabold">Pilih Shift</h2></div>

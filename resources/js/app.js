@@ -6,6 +6,13 @@ const shiftClasses = {
     P:'shift-p', S:'shift-s', M:'shift-m', X:'shift-x', L:'shift-l', C:'shift-c', 'S/M':'shift-sm'
 };
 
+function formatSelectedDate(dateText) {
+    const date = new Date(`${dateText}T12:00:00`);
+    return new Intl.DateTimeFormat('id-ID', {
+        weekday:'long', day:'numeric', month:'long', year:'numeric'
+    }).format(date);
+}
+
 function showToast(title, message, type = 'success') {
     const toast = document.getElementById('toast');
     if (!toast) return;
@@ -86,13 +93,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const openYear = Number(params.get('year') || new Date().getFullYear());
     const openMonth = Number(params.get('month') || (new Date().getMonth() + 1));
     let selectedMobileDate = mobileDatePicker?.value || `${openYear}-${String(openMonth).padStart(2,'0')}-01`;
-
-    function formatSelectedDate(dateText) {
-        const date = new Date(`${dateText}T12:00:00`);
-        return new Intl.DateTimeFormat('id-ID', {
-            weekday:'long', day:'numeric', month:'long', year:'numeric'
-        }).format(date);
-    }
 
     function getMobileDayData(dateText) {
         const result = {P:[],S:[],M:[],others:[]};
