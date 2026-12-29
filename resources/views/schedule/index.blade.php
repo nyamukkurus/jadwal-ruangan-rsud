@@ -178,8 +178,8 @@
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
             @else
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
-            @endif
         </div>
+        @endif
         <div><div class="text-xs font-bold text-[var(--color-text-muted)]">Status Konflik / Audit</div><div class="mt-1 text-base font-extrabold {{ count($conflicts) ? 'text-rose-700' : 'text-emerald-700' }}">{{ count($conflicts) ? count($conflicts).' Perlu Cek' : 'Bebas Konflik' }}</div></div>
     </button>
 </div>
@@ -200,6 +200,14 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @if(auth()->user()->role === 'admin')
+                <button id="openBulkModal" type="button" class="btn btn-outline">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    Tambah Jadwal
+                </button>
+                <button id="openClearModal" type="button" class="btn btn-outline border-rose-200 text-rose-700 hover:bg-rose-50">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>
+                    Kosongkan
+                </button>
                 <button id="openGenerateModal" type="button" class="btn btn-primary">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 10-2.34 5.66M20 12V6m0 6h-6"/></svg>
                     Generate Otomatis
@@ -221,7 +229,7 @@
     </div>
 </div>
 
-<div id="scheduleMatrix" class="card schedule-scroll matrix-fit w-full overflow-visible lg:overflow-hidden" data-quota-p="{{ $room->quota_p }}" data-quota-s="{{ $room->quota_s }}" data-quota-m="{{ $room->quota_m }}" data-max-x="{{ $room->max_x_per_day }}" data-hours-p="{{ $room->hours_p }}" data-hours-s="{{ $room->hours_s }}" data-hours-m="{{ $room->hours_m }}" data-hours-c="{{ $room->hours_c }}" data-target-min="{{ $room->target_hours_min }}" data-target-max="{{ $room->target_hours_max }}">
+<div id="scheduleMatrix" class="card schedule-scroll matrix-fit w-full overflow-visible lg:overflow-hidden" data-room-id="{{ $room->id }}" data-quota-p="{{ $room->quota_p }}" data-quota-s="{{ $room->quota_s }}" data-quota-m="{{ $room->quota_m }}" data-max-x="{{ $room->max_x_per_day }}" data-hours-p="{{ $room->hours_p }}" data-hours-s="{{ $room->hours_s }}" data-hours-m="{{ $room->hours_m }}" data-hours-c="{{ $room->hours_c }}" data-target-min="{{ $room->target_hours_min }}" data-target-max="{{ $room->target_hours_max }}">
     <div class="mb-2 flex items-center justify-between gap-2 px-1 no-print lg:hidden">
         <span class="min-w-0 flex-1 text-[11px] font-semibold text-[var(--color-text-muted)]">Geser tabel ke samping untuk lihat tgl 1–31 &amp; rekap →</span>
         <div class="flex shrink-0 items-center gap-1">
@@ -428,6 +436,86 @@
         <div class="mt-5 flex gap-2"><button id="cancelGenerate" type="button" class="btn btn-outline flex-1">Batal</button><button id="runGenerate" type="button" class="btn btn-primary flex-1">Mulai Generate</button></div>
     </div>
 </div>
+
+        @if(auth()->user()->role === 'admin')
+        <div id="bulkModal" class="no-print fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/45 p-4">
+            <div class="card w-full max-w-3xl max-h-[90dvh] overflow-y-auto p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+                <div class="mb-5 flex items-start justify-between">
+                    <div><div class="text-xs font-extrabold uppercase tracking-wide text-[var(--color-brand-primary)]">Tambah Jadwal</div><h2 class="mt-1 text-xl font-extrabold">Isi Jadwal Massal</h2></div>
+                    <button id="closeBulkModal" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border text-slate-500" aria-label="Tutup">×</button>
+                </div>
+                <div class="mb-4 grid grid-cols-2 rounded-xl border border-[var(--color-border)] bg-slate-100 p-1">
+                    <button type="button" class="bulk-tab is-active rounded-lg px-3 py-2 text-sm font-bold" data-bulk-tab="person">Per Orang</button>
+                    <button type="button" class="bulk-tab rounded-lg px-3 py-2 text-sm font-bold" data-bulk-tab="week">Per Minggu</button>
+                </div>
+                <div id="bulkPersonPanel">
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="block text-sm font-bold">Pegawai<select id="bulkPersonEmployee" class="form-control mt-1.5">@foreach($employees as $employee)<option value="{{ $employee->id }}">{{ $employee->name }}</option>@endforeach</select></label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="block text-sm font-bold">Mulai<input id="bulkPersonStart" type="date" class="form-control mt-1.5"></label>
+                            <label class="block text-sm font-bold">Selesai<input id="bulkPersonEnd" type="date" class="form-control mt-1.5"></label>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button type="button" id="bulkPersonMonth" class="btn btn-outline h-9 px-3 text-xs">1 Bulan Penuh</button>
+                        <button type="button" id="bulkPersonWeek" class="btn btn-outline h-9 px-3 text-xs">Minggu Ini</button>
+                    </div>
+                    <label class="mt-4 block text-sm font-bold">Mode Pengisian<select id="bulkPersonMode" class="form-control mt-1.5"><option value="uniform">Shift Seragam</option><option value="pattern">Pola Berulang</option><option value="per_date">Pilih per Tanggal</option></select></label>
+                    <div id="bulkPersonUniform" class="mt-3">
+                        <label class="block text-sm font-bold">Kode Shift<select id="bulkPersonShift" class="form-control mt-1.5"><option value="">Kosongkan/Hapus</option>@foreach(['P','S','M','X','L','C','S/M'] as $code)<option value="{{ $code }}">{{ $code }} - {{ ['P'=>'Pagi','S'=>'Siang','M'=>'Malam','X'=>'Lepas','L'=>'Libur','C'=>'Cuti','S/M'=>'Siang/Malam'][$code] }}</option>@endforeach</select></label>
+                    </div>
+                    <div id="bulkPersonPattern" class="mt-3 hidden">
+                        <label class="block text-sm font-bold">Pola<input id="bulkPersonPattern" class="form-control mt-1.5" placeholder="P,S,M,X,L"></label>
+                    </div>
+                    <div id="bulkPersonDates" class="mt-3 hidden">
+                        <div id="bulkPersonDateRows" class="space-y-2"></div>
+                        <button type="button" id="bulkPersonAddDate" class="btn btn-outline mt-2 h-9 px-3 text-xs">Tambah Tanggal</button>
+                    </div>
+                </div>
+                <div id="bulkWeekPanel" class="hidden">
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="block text-sm font-bold">Minggu<select id="bulkWeekNumber" class="form-control mt-1.5"><option value="">Tanggal Manual</option>@for($w=1;$w<=5;$w++)<option value="{{ $w }}">Minggu {{ $w }}</option>@endfor</select></label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="block text-sm font-bold">Mulai<input id="bulkWeekStart" type="date" class="form-control mt-1.5"></label>
+                            <label class="block text-sm font-bold">Selesai<input id="bulkWeekEnd" type="date" class="form-control mt-1.5"></label>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="flex items-center gap-2 text-sm font-bold"><input id="bulkWeekAll" type="checkbox" checked> Semua Pegawai Aktif</label>
+                        <input id="bulkWeekSearch" type="search" class="form-control mt-2" placeholder="Cari pegawai">
+                        <div id="bulkWeekEmployees" class="mt-2 grid max-h-36 gap-2 overflow-y-auto rounded-lg border border-[var(--color-border)] p-3 sm:grid-cols-2">
+                            @foreach($employees as $employee)<label class="bulk-week-person flex items-center gap-2 text-sm" data-name="{{ strtolower($employee->name) }}"><input type="checkbox" class="bulk-week-id" value="{{ $employee->id }}"> <span>{{ $employee->name }}</span></label>@endforeach
+                        </div>
+                    </div>
+                    <label class="mt-4 block text-sm font-bold">Mode Pengisian<select id="bulkWeekMode" class="form-control mt-1.5"><option value="uniform">Shift Seragam</option><option value="per_day">Shift per Hari (Sen–Min)</option></select></label>
+                    <div id="bulkWeekUniform" class="mt-3"><label class="block text-sm font-bold">Kode Shift<select id="bulkWeekShift" class="form-control mt-1.5"><option value="">Kosongkan/Hapus</option>@foreach(['P','S','M','X','L','C','S/M'] as $code)<option value="{{ $code }}">{{ $code }} - {{ ['P'=>'Pagi','S'=>'Siang','M'=>'Malam','X'=>'Lepas','L'=>'Libur','C'=>'Cuti','S/M'=>'Siang/Malam'][$code] }}</option>@endforeach</select></label></div>
+                    <div id="bulkWeekDays" class="mt-3 hidden grid gap-2 sm:grid-cols-2">
+                        @foreach(['1'=>'Senin','2'=>'Selasa','3'=>'Rabu','4'=>'Kamis','5'=>'Jumat','6'=>'Sabtu','0'=>'Minggu'] as $day=>$label)
+                            <label class="block text-xs font-bold">{{ $label }}<select class="bulk-week-day form-control mt-1" data-day="{{ $day }}"><option value="">Kosongkan/Hapus</option>@foreach(['P','S','M','X','L','C','S/M'] as $code)<option value="{{ $code }}">{{ $code }}</option>@endforeach</select></label>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                    <label class="flex items-center gap-2 text-sm font-bold"><input id="bulkSkipLocked" type="checkbox" checked> Lewati sel terkunci</label>
+                    <label class="flex items-center gap-2 text-sm font-bold"><input id="bulkOverwrite" type="checkbox" checked> Timpa sel yang sudah terisi</label>
+                </div>
+                <div class="mt-5 flex gap-2">
+                    <button id="cancelBulkModal" type="button" class="btn btn-outline flex-1">Batal</button>
+                    <button id="submitBulk" type="button" class="btn btn-primary flex-1"><span id="bulkSubmitSpinner" class="spinner hidden"></span><span id="bulkSubmitLabel">Tambah / Isi Jadwal</span></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="clearModal" class="no-print fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/45 p-4">
+            <div class="card w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-6">
+                <div class="mb-4 flex items-start justify-between"><div><div class="text-xs font-extrabold uppercase tracking-wide text-rose-700">Kosongkan Jadwal</div><h2 class="mt-1 text-xl font-extrabold">Hapus Jadwal Bulan Aktif</h2></div><button id="closeClearModal" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border text-slate-500" aria-label="Tutup">×</button></div>
+                <div class="rounded-lg bg-rose-50 p-3 text-sm text-rose-800"><b>{{ $room->name }}</b><br>{{ $monthNames[$month] }} {{ $year }}</div>
+                <label class="mt-4 flex items-center gap-2 text-sm font-bold"><input id="clearSkipLocked" type="checkbox" checked> Lewati sel terkunci</label>
+                <label class="mt-4 block text-sm font-bold">Ketik <b>HAPUS</b><input id="clearConfirm" type="text" class="form-control mt-1.5" autocomplete="off"></label>
+                <div class="mt-5 flex gap-2"><button id="cancelClearModal" type="button" class="btn btn-outline flex-1">Batal</button><button id="submitClear" type="button" class="btn btn-primary flex-1 bg-rose-700 disabled:opacity-50" disabled><span id="clearSubmitSpinner" class="spinner hidden"></span><span id="clearSubmitLabel">Kosongkan Sekarang</span></button></div>
+            </div>
+        </div>
+        @endif
 
 <div id="mobileRekapModal" class="no-print fixed inset-x-0 bottom-0 z-[70] hidden max-h-[78vh] rounded-t-2xl bg-white shadow-2xl md:hidden" role="dialog" aria-modal="true">
     <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300"></div>

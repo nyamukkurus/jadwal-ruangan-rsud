@@ -864,6 +864,276 @@ document.getElementById('runGenerate')?.addEventListener('click', async () => {
                     continue:document.getElementById('continuePattern')?.checked || false
                 })
             });
+
+            const bulkModal = document.getElementById('bulkModal');
+            const clearModal = document.getElementById('clearModal');
+            const bulkParams = new URLSearchParams(location.search);
+            const bulkYear = Number(bulkParams.get('year') || new Date().getFullYear());
+            const bulkMonth = Number(bulkParams.get('month') || (new Date().getMonth() + 1));
+            const bulkRoomId = Number(document.getElementById('scheduleMatrix')?.dataset.roomId || 0);
+            const bulkShiftOptions = ['P','S','M','X','L','C','S/M'];
+
+            function resetBulkSubmit() {
+                const button = document.getElementById('submitBulk');
+                const spinner = document.getElementById('bulkSubmitSpinner');
+                const label = document.getElementById('bulkSubmitLabel');
+                if (button) button.disabled = false;
+                spinner?.classList.add('hidden');
+                if (label) label.textContent = 'Tambah / Isi Jadwal';
+            }
+
+            function resetClearSubmit() {
+                const button = document.getElementById('submitClear');
+                const spinner = document.getElementById('clearSubmitSpinner');
+                const label = document.getElementById('clearSubmitLabel');
+                if (button) button.disabled = document.getElementById('clearConfirm')?.value !== 'HAPUS';
+                spinner?.classList.add('hidden');
+                if (label) label.textContent = 'Kosongkan Sekarang';
+            }
+
+            function setBulkSubmitting() {
+                const button = document.getElementById('submitBulk');
+                const spinner = document.getElementById('bulkSubmitSpinner');
+                const label = document.getElementById('bulkSubmitLabel');
+                if (button) button.disabled = true;
+                spinner?.classList.remove('hidden');
+                if (label) label.textContent = 'Menyimpan...';
+            }
+
+            function setClearSubmitting() {
+                const button = document.getElementById('submitClear');
+                const spinner = document.getElementById('clearSubmitSpinner');
+                const label = document.getElementById('clearSubmitLabel');
+                if (button) button.disabled = true;
+                spinner?.classList.remove('hidden');
+                if (label) label.textContent = 'Mengosongkan...';
+            }
+
+            function closeBulkModal() {
+                resetBulkSubmit();
+                bulkModal?.classList.add('hidden');
+                bulkModal?.classList.remove('flex');
+            }
+
+            function closeClearModal() {
+                resetClearSubmit();
+                clearModal?.classList.add('hidden');
+                clearModal?.classList.remove('flex');
+            }
+
+            function switchBulkTab(tab) {
+                document.querySelectorAll('.bulk-tab').forEach(button => button.classList.toggle('is-active', button.dataset.bulkTab === tab));
+                document.getElementById('bulkPersonPanel')?.classList.toggle('hidden', tab !== 'person');
+                document.getElementById('bulkWeekPanel')?.classList.toggle('hidden', tab !== 'week');
+            }
+
+            function setBulkPersonMode(mode) {
+                document.getElementById('bulkPersonUniform')?.classList.toggle('hidden', mode !== 'uniform');
+                document.getElementById('bulkPersonPattern')?.classList.toggle('hidden', mode !== 'pattern');
+                document.getElementById('bulkPersonDates')?.classList.toggle('hidden', mode !== 'per_date');
+            }
+
+            function setBulkWeekMode(mode) {
+                document.getElementById('bulkWeekUniform')?.classList.toggle('hidden', mode !== 'uniform');
+                document.getElementById('bulkWeekDays')?.classList.toggle('hidden', mode !== 'per_day');
+            }
+
+            function padDate(number) {
+                return String(number).padStart(2,'0');
+            }
+
+            function monthDate(day) {
+                return `${bulkYear}-${padDate(bulkMonth)}-${padDate(day)}`;
+            }
+
+            function setWeekRange(week) {
+                const last = new Date(bulkYear, bulkMonth, 0).getDate();
+                const start = week === 5 ? 29 : ((week - 1) * 7) + 1;
+                const end = week === 5 ? last : Math.min(week * 7, last);
+                document.getElementById('bulkWeekStart').value = monthDate(start);
+                document.getElementById('bulkWeekEnd').value = monthDate(end);
+            }
+
+            function addDateRow(date = '', selectedCode = '') {
+                const row = document.createElement('div');
+                row.className = 'bulk-date-row grid grid-cols-[1fr_1fr_auto] gap-2';
+                const dateInput = document.createElement('input');
+                dateInput.type = 'date';
+                dateInput.className = 'form-control';
+                dateInput.value = date;
+                const shiftSelect = document.createElement('select');
+                shiftSelect.className = 'form-control bulk-date-shift';
+                shiftSelect.innerHTML = '<option value="">Kosongkan/Hapus</option>' + bulkShiftOptions.map(code => `<option value="${code}" ${code === selectedCode ? 'selected' : ''}>${code}</option>`).join('');
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn btn-outline h-10 px-3';
+                remove.textContent = '×';
+                remove.addEventListener('click', () => row.remove());
+                row.append(dateInput, shiftSelect, remove);
+                document.getElementById('bulkPersonDateRows')?.appendChild(row);
+            }
+
+            function parseJsonResponse(response) {
+                const contentType = response.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                    if (response.status === 419) throw new Error('Sesi kedaluwarsa. Muat ulang halaman lalu coba lagi.');
+                    if (response.status === 504) throw new Error('Server melewati batas waktu 504. Coba lagi.');
+                    if (response.status === 500) throw new Error('Server mengalami kesalahan 500.');
+                    throw new Error(`Server mengembalikan respons non-JSON (${response.status}).`);
+                }
+                return response.json();
+            }
+
+            async function fetchBulk(url, payload, controller) {
+                const response = await fetch(url, {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json','X-CSRF-TOKEN':csrf,'Accept':'application/json'},
+                    signal:controller.signal,
+                    body:JSON.stringify(payload)
+                });
+                const json = await parseJsonResponse(response);
+                if (!response.ok) {
+                    const validationErrors = json?.errors ? Object.values(json.errors).flat().join(' ') : '';
+                    throw new Error(validationErrors || json?.message || `Permintaan gagal (${response.status}).`);
+                }
+                return json;
+            }
+
+            document.getElementById('openBulkModal')?.addEventListener('click', () => {
+                resetBulkSubmit();
+                bulkModal?.classList.remove('hidden');
+                bulkModal?.classList.add('flex');
+                switchBulkTab('person');
+                setBulkPersonMode('uniform');
+                setBulkWeekMode('uniform');
+                document.getElementById('bulkPersonStart').value = monthDate(1);
+                document.getElementById('bulkPersonEnd').value = monthDate(new Date(bulkYear, bulkMonth, 0).getDate());
+                const dateRows = document.getElementById('bulkPersonDateRows');
+                if (dateRows) dateRows.innerHTML = '';
+                addDateRow(monthDate(1));
+                setWeekRange(1);
+            });
+            document.getElementById('closeBulkModal')?.addEventListener('click', closeBulkModal);
+            document.getElementById('cancelBulkModal')?.addEventListener('click', closeBulkModal);
+            document.getElementById('openClearModal')?.addEventListener('click', () => {
+                resetClearSubmit();
+                clearModal?.classList.remove('hidden');
+                clearModal?.classList.add('flex');
+                document.getElementById('clearConfirm').value = '';
+                document.getElementById('clearSkipLocked').checked = true;
+            });
+            document.getElementById('closeClearModal')?.addEventListener('click', closeClearModal);
+            document.getElementById('cancelClearModal')?.addEventListener('click', closeClearModal);
+            document.querySelectorAll('.bulk-tab').forEach(button => button.addEventListener('click', () => switchBulkTab(button.dataset.bulkTab)));
+            document.getElementById('bulkPersonMode')?.addEventListener('change', event => setBulkPersonMode(event.target.value));
+            document.getElementById('bulkWeekMode')?.addEventListener('change', event => setBulkWeekMode(event.target.value));
+            document.getElementById('bulkPersonMonth')?.addEventListener('click', () => {
+                document.getElementById('bulkPersonStart').value = monthDate(1);
+                document.getElementById('bulkPersonEnd').value = monthDate(new Date(bulkYear, bulkMonth, 0).getDate());
+            });
+            document.getElementById('bulkPersonWeek')?.addEventListener('click', () => {
+                const now = new Date();
+                const day = now.getFullYear() === bulkYear && now.getMonth() + 1 === bulkMonth ? now.getDate() : 1;
+                const week = Math.ceil(day / 7);
+                const start = ((week - 1) * 7) + 1;
+                const end = Math.min(week * 7, new Date(bulkYear, bulkMonth, 0).getDate());
+                document.getElementById('bulkPersonStart').value = monthDate(start);
+                document.getElementById('bulkPersonEnd').value = monthDate(end);
+            });
+            document.getElementById('bulkPersonAddDate')?.addEventListener('click', () => addDateRow());
+            document.getElementById('bulkWeekNumber')?.addEventListener('change', event => {
+                if (event.target.value) setWeekRange(Number(event.target.value));
+            });
+            document.getElementById('bulkWeekStart')?.addEventListener('change', () => document.getElementById('bulkWeekNumber').value = '');
+            document.getElementById('bulkWeekEnd')?.addEventListener('change', () => document.getElementById('bulkWeekNumber').value = '');
+            document.getElementById('bulkWeekSearch')?.addEventListener('input', event => {
+                const query = event.target.value.toLowerCase().trim();
+                document.querySelectorAll('.bulk-week-person').forEach(label => label.classList.toggle('hidden', !label.dataset.name.includes(query)));
+            });
+            document.getElementById('bulkWeekAll')?.addEventListener('change', event => {
+                document.querySelectorAll('.bulk-week-id').forEach(input => input.checked = event.target.checked);
+            });
+            document.getElementById('clearConfirm')?.addEventListener('input', event => {
+                document.getElementById('submitClear').disabled = event.target.value !== 'HAPUS';
+            });
+
+            document.getElementById('submitClear')?.addEventListener('click', async () => {
+                if (document.getElementById('clearConfirm')?.value !== 'HAPUS') return;
+                const controller = new AbortController();
+                const timeout = window.setTimeout(() => controller.abort(), 30000);
+                setClearSubmitting();
+                try {
+                    const json = await fetchBulk('/jadwal/clear', {
+                        room_id:bulkRoomId,
+                        year:bulkYear,
+                        month:bulkMonth,
+                        skip_locked:document.getElementById('clearSkipLocked').checked
+                    }, controller);
+                    showToast('Jadwal dikosongkan', json.message);
+                    window.setTimeout(() => window.location.reload(), 500);
+                } catch(error) {
+                    const message = error?.name === 'AbortError' ? 'Kosongkan melewati batas waktu 30 detik.' : (error instanceof Error ? error.message : 'Terjadi kesalahan.');
+                    showToast('Gagal mengosongkan', message, 'error');
+                } finally {
+                    window.clearTimeout(timeout);
+                    resetClearSubmit();
+                }
+            });
+
+            document.getElementById('submitBulk')?.addEventListener('click', async () => {
+                const tab = document.querySelector('.bulk-tab.is-active')?.dataset.bulkTab || 'person';
+                const controller = new AbortController();
+                const timeout = window.setTimeout(() => controller.abort(), 30000);
+                setBulkSubmitting();
+                try {
+                    let payload = {
+                        room_id:bulkRoomId,
+                        mode:tab,
+                        year:bulkYear,
+                        month:bulkMonth,
+                        skip_locked:document.getElementById('bulkSkipLocked').checked,
+                        overwrite_existing:document.getElementById('bulkOverwrite').checked
+                    };
+                    if (tab === 'person') {
+                        payload.employee_id = Number(document.getElementById('bulkPersonEmployee').value);
+                        payload.start_date = document.getElementById('bulkPersonStart').value;
+                        payload.end_date = document.getElementById('bulkPersonEnd').value;
+                        payload.fill_mode = document.getElementById('bulkPersonMode').value;
+                        if (payload.fill_mode === 'uniform') payload.shift_code = document.getElementById('bulkPersonShift').value || null;
+                        if (payload.fill_mode === 'pattern') payload.pattern = document.getElementById('bulkPersonPattern').value.split(',').map(value => value.trim().toUpperCase()).filter(Boolean);
+                        if (payload.fill_mode === 'per_date') {
+                            payload.entries = {};
+                            document.querySelectorAll('.bulk-date-row').forEach(row => {
+                                const date = row.querySelector('input[type="date"]')?.value;
+                                const code = row.querySelector('.bulk-date-shift')?.value || null;
+                                if (date) payload.entries[date] = code;
+                            });
+                        }
+                    } else {
+                        payload.start_date = document.getElementById('bulkWeekStart').value;
+                        payload.end_date = document.getElementById('bulkWeekEnd').value;
+                        payload.fill_mode = document.getElementById('bulkWeekMode').value;
+                        const all = document.getElementById('bulkWeekAll').checked;
+                        payload.employee_ids = all
+                            ? [...document.querySelectorAll('.bulk-week-id')].map(input => Number(input.value))
+                            : [...document.querySelectorAll('.bulk-week-id:checked')].map(input => Number(input.value));
+                        if (payload.fill_mode === 'uniform') payload.shift_code = document.getElementById('bulkWeekShift').value || null;
+                        if (payload.fill_mode === 'per_day') {
+                            payload.day_shifts = {};
+                            document.querySelectorAll('.bulk-week-day').forEach(select => payload.day_shifts[select.dataset.day] = select.value || null);
+                        }
+                    }
+                    const json = await fetchBulk('/jadwal/bulk', payload, controller);
+                    showToast('Jadwal ditambahkan', json.message);
+                    window.setTimeout(() => window.location.reload(), 500);
+                } catch(error) {
+                    const message = error?.name === 'AbortError' ? 'Tambah/isi melewati batas waktu 30 detik.' : (error instanceof Error ? error.message : 'Terjadi kesalahan.');
+                    showToast('Gagal menambahkan jadwal', message, 'error');
+                } finally {
+                    window.clearTimeout(timeout);
+                    resetBulkSubmit();
+                }
+            });
             const contentType = response.headers.get('content-type') || '';
             let payload = null;
             if (contentType.includes('application/json')) {
